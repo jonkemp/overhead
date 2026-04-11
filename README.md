@@ -2,18 +2,18 @@
 
 Tiny, framework-agnostic pubsub core with a TypeScript-first API.
 
-Core stays framework-agnostic. React support ships as a thin optional adapter on a separate entrypoint.
+Use the core package anywhere JavaScript runs, and add the optional React package only when you want hooks and provider-based integration in React apps.
 
 ## Install
 
 ```bash
-npm install overhead
+npm install overhead-js
 ```
 
 ## Usage (ESM/CJS)
 
 ```ts
-import { createPubSub } from 'overhead';
+import { createPubSub } from 'overhead-js';
 
 type Events = {
   scoreUpdated: { home: number; away: number };
@@ -32,8 +32,12 @@ unsubscribe();
 ## React Adapter
 
 ```tsx
-import { createPubSub } from 'overhead';
-import { OverheadProvider, usePublish, useSubscription } from 'overhead/react';
+import { createPubSub } from 'overhead-js';
+import {
+  OverheadProvider,
+  usePublish,
+  useSubscription,
+} from 'overhead-js/react';
 
 type Events = {
   toast: { message: string };
@@ -74,7 +78,7 @@ Use `bus` injection on `OverheadProvider` when you want a scoped event bus in te
 ## Usage (Script Tag)
 
 ```html
-<script src="https://unpkg.com/overhead/dist/index.global.js"></script>
+<script src="https://unpkg.com/overhead-js/dist/index.global.js"></script>
 <script>
   const bus = window.Overhead.createPubSub();
 

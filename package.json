@@ -1,5 +1,5 @@
 {
-	"name": "overhead",
+	"name": "overhead-js",
 	"version": "0.1.0",
 	"description": "Tiny framework-agnostic pubsub core for modern JavaScript and TypeScript.",
 	"type": "module",
