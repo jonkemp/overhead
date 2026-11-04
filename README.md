@@ -4,6 +4,31 @@ Tiny, framework-agnostic pubsub core with a TypeScript-first API.
 
 Use the core package anywhere JavaScript runs, and add the optional React package only when you want hooks and provider-based integration in React apps.
 
+## When to use Pub/Sub
+
+Publish/subscribe (Pub/Sub) lets one part of an application announce an event while other parts independently decide how to respond. It is particularly useful for:
+
+- **Cross-component communication:** Send events between React components that aren't directly related in the component tree.
+- **Decoupling application logic:** One module publishes an event without knowing which modules will respond.
+- **Notifications:** Trigger toast messages, alerts, or status updates from anywhere in an application.
+- **Analytics:** Publish user actions that analytics services can independently track.
+- **Real-time applications:** Distribute WebSocket messages, chat events, or live updates.
+- **Plugin architectures:** Allow independently developed modules to communicate through events.
+
+### How does it compare to React state management?
+
+| Approach | Best use case |
+| --- | --- |
+| Props | Parent-to-child communication |
+| React Context | Shared state across components |
+| Zustand / Redux | Global application state |
+| Pub/Sub | Broadcasting events across independent modules |
+| TanStack Query | Managing asynchronous server state |
+
+Pub/Sub communicates that something happened; it does not maintain the current state of your application. For example, publishing `userLoggedIn` makes sense. If components need to know whether a user is currently logged in, React Context or a state store is generally a better fit. A subscriber that starts listening after an event was published will not receive that earlier event.
+
+In React, consider Pub/Sub when multiple independent parts of an application need to react to the same event, particularly when those parts shouldn't know about each other. For ordinary component communication, favor props, Context, or a state management library before introducing Pub/Sub.
+
 ## Install
 
 ```bash
@@ -27,6 +52,42 @@ const unsubscribe = bus.subscribe('scoreUpdated', (payload) => {
 
 bus.publish('scoreUpdated', { home: 1, away: 0 });
 unsubscribe();
+```
+
+### TypeScript example: login events
+
+Create a shared event bus in a module that publishers and subscribers can import:
+
+```ts
+// events.ts
+import { createPubSub } from 'overhead-js';
+
+type Events = {
+  userLoggedIn: { userId: string };
+  notification: { message: string };
+};
+
+export const bus = createPubSub<Events>();
+```
+
+Subscribe to an event:
+
+```ts
+import { bus } from './events';
+
+const unsubscribe = bus.subscribe('userLoggedIn', ({ userId }) => {
+  console.log(`User ${userId} logged in`);
+});
+
+// Call unsubscribe() when this listener is no longer needed.
+```
+
+Publish an event from another module:
+
+```ts
+import { bus } from './events';
+
+bus.publish('userLoggedIn', { userId: '123' });
 ```
 
 ## React Adapter
