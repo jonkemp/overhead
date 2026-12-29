@@ -164,10 +164,18 @@ Use `bus` injection on `OverheadProvider` when you want a scoped event bus in te
 - usePublish(topic)
 - useSubscription(topic, handler)
 
+### Delivery and cleanup
+
+- `publish` calls handlers synchronously in subscription order. If a handler throws, the error reaches the publisher and delivery stops.
+- Subscribing the same function twice to one topic creates one registration. Either cleanup function removes it. Repeating cleanup leaves later registrations intact.
+- Each publish starts with the current registrations. New registrations wait for the next publish, including a nested publish. Unsubscribing or clearing skips pending handlers that were removed.
+- `size(topic)` counts registrations for one topic, and `size()` counts them across all topics. Use `clear(topic)` to remove one topic's handlers or `clear()` to remove all handlers.
+
 ## Scripts
 
 ```bash
 npm run test
 npm run build
 npm run typecheck
+npm run test:package  # Build and verify the npm tarball with Bash and tar
 ```

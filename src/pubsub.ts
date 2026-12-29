@@ -20,36 +20,46 @@ export interface PubSub<Events extends EventMap = EventMap> {
 export function createPubSub<
   Events extends EventMap = EventMap,
 >(): PubSub<Events> {
-  const topicHandlers = new Map<string, Set<EventHandler<unknown>>>();
+  type Registrations = Map<EventHandler<unknown>, Unsubscribe>;
+  const topicHandlers = new Map<string, Registrations>();
 
   const subscribe: PubSub<Events>['subscribe'] = (topic, handler) => {
-    const handlers =
-      topicHandlers.get(topic) ?? new Set<EventHandler<unknown>>();
-    handlers.add(handler as EventHandler<unknown>);
-    topicHandlers.set(topic, handlers);
+    const key = handler as EventHandler<unknown>;
+    const handlers: Registrations = topicHandlers.get(topic) ?? new Map();
+    const existing = handlers.get(key);
+    if (existing) {
+      return existing;
+    }
 
-    return () => {
-      const currentHandlers = topicHandlers.get(topic);
-      if (!currentHandlers) {
+    // The cleanup function identifies this registration even if the handler is reused.
+    const unsubscribe = () => {
+      const current = topicHandlers.get(topic);
+      if (!current || current.get(key) !== unsubscribe) {
         return;
       }
 
-      currentHandlers.delete(handler as EventHandler<unknown>);
-      if (currentHandlers.size === 0) {
+      current.delete(key);
+      if (current.size === 0) {
         topicHandlers.delete(topic);
       }
     };
+
+    handlers.set(key, unsubscribe);
+    topicHandlers.set(topic, handlers);
+    return unsubscribe;
   };
 
   const publish: PubSub<Events>['publish'] = (topic, payload) => {
     const handlers = topicHandlers.get(topic);
-    if (!handlers || handlers.size === 0) {
+    if (!handlers) {
       return;
     }
 
-    handlers.forEach((handler) => {
-      handler(payload as unknown);
-    });
+    for (const [handler, registration] of Array.from(handlers)) {
+      if (topicHandlers.get(topic)?.get(handler) === registration) {
+        handler(payload);
+      }
+    }
   };
 
   const clear: PubSub<Events>['clear'] = (topic) => {

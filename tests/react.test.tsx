@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { render, renderHook } from '@testing-library/react';
-import { act, type ReactNode } from 'react';
+import { act, StrictMode, type ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { createPubSub } from '../src';
@@ -96,5 +96,36 @@ describe('React adapter', () => {
 
     expect(handler).toHaveBeenCalledTimes(1);
     expect(handler).toHaveBeenCalledWith(42);
+  });
+
+  it('updates handlers, moves topics and cleans up in Strict Mode', () => {
+    type Events = { a: number; b: number };
+    const bus = createPubSub<Events>();
+    const first = vi.fn();
+    const next = vi.fn();
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <StrictMode>
+        <OverheadProvider bus={bus}>{children}</OverheadProvider>
+      </StrictMode>
+    );
+
+    const { rerender, unmount } = renderHook(
+      ({ topic, handler }: { topic: keyof Events; handler: (n: number) => void }) =>
+        useSubscription<Events, keyof Events>(topic, handler),
+      { wrapper, initialProps: { topic: 'a' as keyof Events, handler: first } },
+    );
+
+    expect(bus.size()).toBe(1);
+    rerender({ topic: 'a', handler: next });
+    bus.publish('a', 1);
+    expect(first).not.toHaveBeenCalled();
+    expect(next).toHaveBeenCalledWith(1);
+
+    rerender({ topic: 'b', handler: next });
+    expect(bus.size('a')).toBe(0);
+    bus.publish('b', 2);
+    expect(next).toHaveBeenCalledWith(2);
+    unmount();
+    expect(bus.size()).toBe(0);
   });
 });
