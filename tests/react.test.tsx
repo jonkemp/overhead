@@ -54,6 +54,15 @@ describe('React adapter', () => {
     expect(result.current).toBe(bus);
   });
 
+  it('keeps the default bus across provider rerenders', () => {
+    const { result, rerender } = renderHook(() => usePubSub<TestEvents>(), {
+      wrapper: OverheadProvider,
+    });
+    const original = result.current;
+    rerender();
+    expect(result.current).toBe(original);
+  });
+
   it('creates isolated provider buses by default', () => {
     const firstWrapper = ({ children }: { children: ReactNode }) => (
       <OverheadProvider>{children}</OverheadProvider>
