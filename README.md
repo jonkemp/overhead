@@ -156,6 +156,7 @@ Use `bus` injection on `OverheadProvider` when you want a scoped event bus in te
 
 - createPubSub()
 - subscribe(topic, handler)
+- once(topic, handler)
 - publish(topic, payload)
 - clear(topic?)
 - size(topic?)
@@ -164,10 +165,28 @@ Use `bus` injection on `OverheadProvider` when you want a scoped event bus in te
 - usePublish(topic)
 - useSubscription(topic, handler)
 
+### One-time subscriptions
+
+Use `once` to handle the next event on a topic. The listener removes itself
+before calling your handler, so a nested publish or a thrown error cannot
+cause it to run again.
+
+```ts
+const bus = createPubSub<{ ready: string }>();
+const cancel = bus.once('ready', (name) => console.log(name));
+
+bus.publish('ready', 'first'); // Logs "first"
+bus.publish('ready', 'second'); // No output
+```
+
+Call `cancel()` before delivery to stop listening. Each `once` call creates
+an independent registration, even for the same handler. Pending registrations
+count toward `size()` and can be removed with `clear()`.
+
 ### Delivery and cleanup
 
 - `publish` calls handlers synchronously in subscription order. If a handler throws, the error reaches the publisher and delivery stops.
-- Subscribing the same function twice to one topic creates one registration. Either cleanup function removes it. Repeating cleanup leaves later registrations intact.
+- Calling `subscribe` twice with the same function and topic creates one registration. Either cleanup function removes it. Repeating cleanup leaves later registrations intact.
 - Each publish starts with the current registrations. New registrations wait for the next publish, including a nested publish. Unsubscribing or clearing skips pending handlers that were removed.
 - `size(topic)` counts registrations for one topic, and `size()` counts them across all topics. Use `clear(topic)` to remove one topic's handlers or `clear()` to remove all handlers.
 
