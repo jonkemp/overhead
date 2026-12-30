@@ -1,8 +1,18 @@
-## Summary
+## Why this change is needed
 
-<!-- What problem does this solve? Describe what changes for users or contributors. -->
+<!-- Describe the problem, who encounters it, and why it matters. Link related issues, e.g. Closes #123. -->
 
-<!-- Link related issues, e.g. Closes #123. -->
+## What changed
+
+<!-- Summarize the main changes and how they address the problem. -->
+
+## User impact
+
+<!-- What will users or contributors notice? Compare behavior before and after, or state that there is no visible change. -->
+
+## Review focus
+
+<!-- Point reviewers to specific files, decisions, or edge cases that deserve extra attention. -->
 
 ## Compatibility
 
