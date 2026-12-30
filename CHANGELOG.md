@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0
+
+### Minor Changes
+
+- f42ef1f: Pass `{ signal }` to `subscribe` or `once` to cancel one or more listeners with an `AbortController`. Already aborted signals skip registration.
+- b9700ed: Add `bus.once(topic, handler)` for one-time subscriptions. The returned function cancels a pending listener. Each listener removes itself before calling the handler, including when the handler publishes again or throws.
+- dd0de60: Declare a topic as `void` to publish it without a payload, for example `bus.publish('logout')`. Subscribers receive `undefined`.
+
 ## 1.0.1 — 2026-12-29
 
 ### Fixed
