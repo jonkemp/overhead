@@ -379,10 +379,15 @@ npm test              # Run Vitest once
 npm run test:watch    # Rerun tests as files change
 npm run test:coverage # Run Vitest with V8 coverage
 npm run build         # Build the library into dist/
+npm run site          # Build the documentation and interactive playground
 npm run test:package  # Build and verify the npm tarball with Bash and tar
 ```
 
-CI checks linting, formatting, types, coverage, and the packaged library.
+After `npm run site`, open `site/dist/index.html` directly in a browser.
+The site uses the local browser build and generates its reference from this
+README. Edit the page and playground in `site/`, then rebuild to see changes.
+
+CI checks linting, formatting, types, coverage, the packaged library, examples, documentation build, and bundle sizes.
 The coverage check requires 100% of lines, statements, functions, and branches across `src/`.
 Open `coverage/index.html` after a coverage run to inspect individual files.
 
