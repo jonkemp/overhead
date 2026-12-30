@@ -1,5 +1,10 @@
 # overhead
 
+[![npm version](https://img.shields.io/npm/v/overhead-js)](https://www.npmjs.com/package/overhead-js)
+[![CI and release status on main](https://img.shields.io/github/actions/workflow/status/jonkemp/overhead/release.yml?branch=main&label=CI%20%2B%20release)](https://github.com/jonkemp/overhead/actions/workflows/release.yml?query=branch%3Amain)
+[![Core ESM gzip baseline for v1.1.0: 451 bytes](https://img.shields.io/badge/core%20gzip%20%28v1.1.0%29-451%20B-blue)](https://github.com/jonkemp/overhead#performance)
+[![Required coverage: 100%](https://img.shields.io/badge/coverage%20required-100%25-brightgreen)](https://github.com/jonkemp/overhead/blob/main/vitest.config.ts)
+
 Tiny, framework-agnostic pubsub core with a TypeScript-first API.
 
 Import the core from `overhead-js`. React apps can also import hooks and a provider from `overhead-js/react`.
