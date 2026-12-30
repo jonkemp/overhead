@@ -3,6 +3,18 @@ import { describe, expect, it, vi } from 'vitest';
 import { createPubSub } from '../src';
 
 describe('createPubSub', () => {
+  it('delivers void events to regular and one-time subscribers', () => {
+    const bus = createPubSub<{ logout: void; count: number }>();
+    const handler = vi.fn();
+    const once = vi.fn();
+    bus.subscribe('logout', handler);
+    bus.once('logout', once);
+    bus.publish('logout');
+    bus.publish('logout', undefined);
+    expect(handler.mock.calls).toEqual([[undefined], [undefined]]);
+    expect(once.mock.calls).toEqual([[undefined]]);
+  });
+
   it('publishes payloads to subscribed handlers', () => {
     const bus = createPubSub<{ message: string }>();
     const handler = vi.fn<(payload: string) => void>();

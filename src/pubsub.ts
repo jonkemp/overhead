@@ -2,6 +2,15 @@ export type EventMap = Record<string, unknown>;
 
 export type EventHandler<Payload> = (payload: Payload) => void;
 
+type PayloadFreeTopics<Events> = {
+  [Topic in keyof Events]-?: [Events[Topic]] extends [never]
+    ? never
+    : [Events[Topic]] extends [void]
+      ? Topic
+      : never;
+}[keyof Events] &
+  string;
+
 export type Unsubscribe = () => void;
 
 export interface SubscriptionOptions {
@@ -19,6 +28,7 @@ export interface PubSub<Events extends EventMap = EventMap> {
     handler: EventHandler<Events[Topic]>,
     options?: SubscriptionOptions,
   ): Unsubscribe;
+  publish(topic: PayloadFreeTopics<Events>): void;
   publish<Topic extends keyof Events & string>(
     topic: Topic,
     payload: Events[Topic],
@@ -81,7 +91,10 @@ export function createPubSub<
     return unsubscribe;
   };
 
-  const publish: PubSub<Events>['publish'] = (topic, payload) => {
+  const publish: PubSub<Events>['publish'] = (
+    topic: string,
+    payload?: unknown,
+  ) => {
     const handlers = topicHandlers.get(topic);
     if (!handlers) {
       return;
