@@ -39,12 +39,16 @@ for (const api of [await import('overhead-js/react'), require('overhead-js/react
 JS
 
 cat > consumer.mts <<'TS'
-import { createPubSub } from 'overhead-js';
+import { createPubSub, type SubscriptionOptions } from 'overhead-js';
 import { usePublish } from 'overhead-js/react';
 
 type Events = { count: number };
 const bus = createPubSub<Events>();
-bus.subscribe('count', value => value.toFixed());
+const options: SubscriptionOptions = { signal: new AbortController().signal };
+bus.subscribe('count', value => value.toFixed(), options);
+bus.once('count', value => value.toFixed(), options);
+// @ts-expect-error A controller is not a signal
+bus.subscribe('count', () => {}, { signal: new AbortController() });
 const cancel = bus.once('count', value => value.toFixed());
 cancel();
 // @ts-expect-error Unknown topic

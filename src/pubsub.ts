@@ -4,14 +4,20 @@ export type EventHandler<Payload> = (payload: Payload) => void;
 
 export type Unsubscribe = () => void;
 
+export interface SubscriptionOptions {
+  signal?: AbortSignal;
+}
+
 export interface PubSub<Events extends EventMap = EventMap> {
   subscribe<Topic extends keyof Events & string>(
     topic: Topic,
     handler: EventHandler<Events[Topic]>,
+    options?: SubscriptionOptions,
   ): Unsubscribe;
   once<Topic extends keyof Events & string>(
     topic: Topic,
     handler: EventHandler<Events[Topic]>,
+    options?: SubscriptionOptions,
   ): Unsubscribe;
   publish<Topic extends keyof Events & string>(
     topic: Topic,
@@ -27,7 +33,15 @@ export function createPubSub<
   type Registrations = Map<EventHandler<unknown>, Unsubscribe>;
   const topicHandlers = new Map<string, Registrations>();
 
-  const subscribe: PubSub<Events>['subscribe'] = (topic, handler) => {
+  const subscribe: PubSub<Events>['subscribe'] = (
+    topic,
+    handler,
+    { signal } = {},
+  ) => {
+    if (signal?.aborted) {
+      return () => {};
+    }
+
     const key = handler as EventHandler<unknown>;
     const handlers: Registrations = topicHandlers.get(topic) ?? new Map();
     const existing = handlers.get(key);
@@ -42,6 +56,7 @@ export function createPubSub<
         return;
       }
 
+      signal?.removeEventListener('abort', unsubscribe);
       current.delete(key);
       if (current.size === 0) {
         topicHandlers.delete(topic);
@@ -50,14 +65,19 @@ export function createPubSub<
 
     handlers.set(key, unsubscribe);
     topicHandlers.set(topic, handlers);
+    signal?.addEventListener('abort', unsubscribe, { once: true });
     return unsubscribe;
   };
 
-  const once: PubSub<Events>['once'] = (topic, handler) => {
-    const unsubscribe = subscribe(topic, (payload) => {
-      unsubscribe();
-      handler(payload);
-    });
+  const once: PubSub<Events>['once'] = (topic, handler, options) => {
+    const unsubscribe = subscribe(
+      topic,
+      (payload) => {
+        unsubscribe();
+        handler(payload);
+      },
+      options,
+    );
     return unsubscribe;
   };
 
@@ -76,11 +96,13 @@ export function createPubSub<
 
   const clear: PubSub<Events>['clear'] = (topic) => {
     if (typeof topic === 'string') {
-      topicHandlers.delete(topic);
+      topicHandlers.get(topic)?.forEach((unsubscribe) => unsubscribe());
       return;
     }
 
-    topicHandlers.clear();
+    topicHandlers.forEach((handlers) => {
+      handlers.forEach((unsubscribe) => unsubscribe());
+    });
   };
 
   const size: PubSub<Events>['size'] = (topic) => {
