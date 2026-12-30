@@ -155,8 +155,8 @@ Use `bus` injection on `OverheadProvider` when you want a scoped event bus in te
 ## API
 
 - createPubSub()
-- subscribe(topic, handler)
-- once(topic, handler)
+- subscribe(topic, handler, options?)
+- once(topic, handler, options?)
 - publish(topic, payload)
 - clear(topic?)
 - size(topic?)
@@ -182,6 +182,30 @@ bus.publish('ready', 'second'); // No output
 Call `cancel()` before delivery to stop listening. Each `once` call creates
 an independent registration, even for the same handler. Pending registrations
 count toward `size()` and can be removed with `clear()`.
+
+### Cancel subscriptions together
+
+Pass an `AbortSignal` to `subscribe` or `once` to tie several listeners to the
+same lifetime. The optional third argument has the exported type `SubscriptionOptions`.
+
+```ts
+const bus = createPubSub<{ message: string; ready: boolean }>();
+const controller = new AbortController();
+const { signal } = controller;
+
+bus.subscribe('message', (text) => console.log(text), { signal });
+bus.once('ready', (ready) => console.log(ready), { signal });
+
+// When the view closes, cancel both pending listeners.
+controller.abort();
+```
+
+An already aborted signal skips registration and returns a harmless cleanup
+function. You can still unsubscribe manually. Manual cleanup, one-time delivery,
+and `clear()` detach the corresponding abort listeners.
+
+Repeated `subscribe` calls with the same topic and handler keep the original
+signal, if any. Each `once` call can use a separate signal.
 
 ### Delivery and cleanup
 
