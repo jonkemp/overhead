@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Message relay · Overhead</title>
+    <link rel="stylesheet" href="../style.css" />
+    <script defer src="../dist/vanilla/main.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <b>overhead</b><span class="tag">Vanilla JavaScript</span>
+      </header>
+      <h1>Message relay</h1>
+      <p>
+        Pause the listener, send a message, then resume. Only new messages reach
+        the inbox.
+      </p>
+
+      <form class="row">
+        <input
+          id="message"
+          aria-label="Message"
+          value="Hello, Overhead!"
+          placeholder="Write a message"
+          required
+          maxlength="120"
+          pattern=".*\S.*"
+        />
+        <button>Send</button>
+      </form>
+      <div class="row">
+        <span>Messages sent · <span id="sent">0</span></span
+        ><button class="link" id="toggle">Pause listener</button>
+      </div>
+      <div class="panel">
+        <div class="tag" id="status" role="status">Listening</div>
+        <div id="inbox" aria-live="polite">Waiting for a message</div>
+      </div>
+    </main>
+  </body>
+</html>

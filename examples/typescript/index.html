@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Match tracker · Overhead</title>
+    <link rel="stylesheet" href="../style.css" />
+    <script defer src="../dist/typescript/main.js"></script>
+  </head>
+  <body>
+    <main>
+      <header><b>overhead</b><span class="tag">TypeScript</span></header>
+      <h1>Match tracker</h1>
+      <p>
+        Add goals to either team. The scoreboard updates on every goal, but the
+        opening scorer is recorded only once.
+      </p>
+
+      <div class="teams">
+        <div>
+          <div class="tag">Home</div>
+          <output id="Home">0</output><button id="homeGoal">Home +1</button>
+        </div>
+        <div>
+          <div class="tag">Away</div>
+          <output id="Away">0</output><button id="awayGoal">Away +1</button>
+        </div>
+      </div>
+      <div class="panel" role="status" id="opener"></div>
+      <button class="link" id="reset">Reset match</button>
+    </main>
+  </body>
+</html>
