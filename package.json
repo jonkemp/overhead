@@ -31,7 +31,11 @@
 		"test:watch": "vitest",
 		"test:package": "npm run build && bash tests/package.sh",
 		"typecheck": "tsc --noEmit",
-		"prepublishOnly": "npm run test && npm run build"
+		"prepublishOnly": "npm run test && npm run build",
+		"lint": "eslint . --max-warnings=0",
+		"format": "prettier --write .",
+		"format:check": "prettier --check .",
+		"test:coverage": "vitest run --coverage"
 	},
 	"keywords": [
 		"pubsub",
@@ -54,15 +58,32 @@
 		}
 	},
 	"devDependencies": {
+		"@eslint/js": "^10.0.1",
 		"@testing-library/react": "^16.3.0",
 		"@types/node": "^22.15.21",
 		"@types/react": "^19.1.2",
 		"@types/react-dom": "^19.1.2",
+		"@vitest/coverage-v8": "^2.1.9",
+		"eslint": "^10.17.0",
+		"eslint-plugin-react-hooks": "^7.1.1",
 		"jsdom": "^25.0.1",
+		"prettier": "^3.10.3",
 		"react": "^19.1.0",
 		"react-dom": "^19.1.0",
 		"tsup": "^8.5.0",
 		"typescript": "^5.8.3",
+		"typescript-eslint": "^8.79.0",
 		"vitest": "^2.1.8"
-	}
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/jonkemp/overhead.git"
+	},
+	"bugs": {
+		"url": "https://github.com/jonkemp/overhead/issues"
+	},
+	"homepage": "https://github.com/jonkemp/overhead#readme",
+	"sideEffects": [
+		"./dist/index.global.js"
+	]
 }

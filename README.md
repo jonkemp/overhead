@@ -17,13 +17,13 @@ Publish/subscribe (Pub/Sub) lets one part of an application announce an event wh
 
 ### How does it compare to React state management?
 
-| Approach | Best use case |
-| --- | --- |
-| Props | Parent-to-child communication |
-| React Context | Shared state across components |
-| Zustand / Redux | Global application state |
-| Pub/Sub | Broadcasting events across independent modules |
-| TanStack Query | Managing asynchronous server state |
+| Approach        | Best use case                                  |
+| --------------- | ---------------------------------------------- |
+| Props           | Parent-to-child communication                  |
+| React Context   | Shared state across components                 |
+| Zustand / Redux | Global application state                       |
+| Pub/Sub         | Broadcasting events across independent modules |
+| TanStack Query  | Managing asynchronous server state             |
 
 Pub/Sub communicates that something happened; it does not maintain the current state of your application. For example, publishing `userLoggedIn` makes sense. If components need to know whether a user is currently logged in, React Context or a state store is generally a better fit. A subscriber that starts listening after an event was published will not receive that earlier event.
 
@@ -171,11 +171,22 @@ Use `bus` injection on `OverheadProvider` when you want a scoped event bus in te
 - Each publish starts with the current registrations. New registrations wait for the next publish, including a nested publish. Unsubscribing or clearing skips pending handlers that were removed.
 - `size(topic)` counts registrations for one topic, and `size()` counts them across all topics. Use `clear(topic)` to remove one topic's handlers or `clear()` to remove all handlers.
 
-## Scripts
+## Development
+
+Use Node 24 (`nvm use` with nvm) and install dependencies with `npm ci`.
 
 ```bash
-npm run test
-npm run build
-npm run typecheck
+npm run lint          # Check TypeScript and React Hooks rules
+npm run format:check  # Check formatting without writing files
+npm run format        # Apply Prettier formatting
+npm run typecheck     # Check TypeScript types
+npm test              # Run Vitest once
+npm run test:watch    # Rerun tests as files change
+npm run test:coverage # Run Vitest with V8 coverage
+npm run build         # Build the library into dist/
 npm run test:package  # Build and verify the npm tarball with Bash and tar
 ```
+
+CI checks linting, formatting, types, coverage, and the packaged library.
+The coverage check requires 100% of lines, statements, functions, and branches across `src/`.
+Open `coverage/index.html` after a coverage run to inspect individual files.
