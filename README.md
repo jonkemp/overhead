@@ -9,7 +9,7 @@ Tiny, framework-agnostic pubsub core with a TypeScript-first API.
 
 Import the core from `overhead-js`. React apps can also import hooks and a provider from `overhead-js/react`.
 
-[Quick start](#quick-start) · [Examples](#runnable-examples) · [Core API](#core-api) · [React API](#react-api) · [Upgrading](#upgrading-from-10x-to-110)
+[Live playground](https://jonkemp.github.io/overhead/#playground) · [Quick start](#quick-start) · [Examples](#runnable-examples) · [Core API](#core-api) · [React API](#react-api) · [Upgrading](#upgrading-from-10x-to-110)
 
 ## When to use Pub/Sub
 
