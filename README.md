@@ -165,6 +165,24 @@ Use `bus` injection on `OverheadProvider` when you want a scoped event bus in te
 - usePublish(topic)
 - useSubscription(topic, handler)
 
+### Events without a payload
+
+Declare a topic as `void` when the event itself is enough information.
+
+```ts
+type Events = { logout: void; message: string };
+const bus = createPubSub<Events>();
+
+bus.once('logout', () => console.log('Signed out'));
+bus.publish('logout');
+bus.publish('message', 'Welcome back');
+```
+
+Omitting the payload delivers `undefined` to listeners. An explicit
+`bus.publish('logout', undefined)` still works. TypeScript requires a string
+for `message`. In a React component under `OverheadProvider`, use
+`const logout = usePublish<Events, 'logout'>('logout')` and call `logout()`.
+
 ### One-time subscriptions
 
 Use `once` to handle the next event on a topic. The listener removes itself

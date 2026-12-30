@@ -18,6 +18,25 @@ type TestEvents = {
 };
 
 describe('React adapter', () => {
+  it('publishes void events without a payload', () => {
+    type Events = { logout: void };
+    const bus = createPubSub<Events>();
+    const handler = vi.fn();
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <OverheadProvider bus={bus}>{children}</OverheadProvider>
+    );
+    const { result } = renderHook(
+      () => {
+        useSubscription<Events, 'logout'>('logout', handler);
+        return usePublish<Events, 'logout'>('logout');
+      },
+      { wrapper },
+    );
+
+    act(() => result.current());
+    expect(handler).toHaveBeenCalledWith(undefined);
+  });
+
   it('throws when usePubSub is called outside the provider', () => {
     expect(() => renderHook(() => usePubSub<TestEvents>())).toThrow(
       'usePubSub must be used within an OverheadProvider.',
