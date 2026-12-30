@@ -359,6 +359,48 @@ CI checks linting, formatting, types, coverage, and the packaged library.
 The coverage check requires 100% of lines, statements, functions, and branches across `src/`.
 Open `coverage/index.html` after a coverage run to inspect individual files.
 
+## Performance
+
+Run `npm run size` after `npm ci` to rebuild and check all five JavaScript
+entry points. These v1.1.0 measurements are in bytes.
+
+| Entry          | Minified | Minified + gzip |
+| -------------- | -------: | --------------: |
+| Core ESM       |      835 |             451 |
+| React ESM      |    1,449 |             739 |
+| Core CommonJS  |    1,503 |             731 |
+| React CommonJS |    2,403 |           1,041 |
+| Browser global |    1,294 |             684 |
+
+The size check minifies in memory with esbuild and applies gzip level 9.
+Each ESM measurement includes the shared code it imports. React and its JSX
+runtime stay external. Treat each row independently. The package ships the
+original builds and separate source maps.
+
+CI fails if either size exceeds its baseline by more than 5%. For intentional
+growth, explain the tradeoff in the PR and update the affected baseline in
+`scripts/size.js` and this table together.
+
+### Core benchmarks
+
+Run `npm run bench` to build and benchmark the ESM core with Tinybench.
+Each sample batches 1,000 operations. The script checks delivery counts or
+cleanup after each batch and reports median batch time divided by 1,000.
+Compare runs on the same machine under similar load. Timings do not gate CI.
+
+The v1.1.0 baseline below uses the median of three runs on Node 24.24.0,
+Linux x64, Intel Core i5-7360U. Each publish listener increments a counter.
+The last two rows measure a complete registration and cleanup cycle.
+
+| Operation                 | ns/op |
+| ------------------------- | ----: |
+| Publish to 0 listeners    |     8 |
+| Publish to 1 listener     |   392 |
+| Publish to 10 listeners   |   862 |
+| Publish to 100 listeners  | 6,254 |
+| Subscribe and unsubscribe |   196 |
+| Register once and publish |   666 |
+
 ## Releases
 
 For a change that should ship to npm, run `npm run changeset` and commit the
