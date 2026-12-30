@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Overhead · Typed pub/sub for JavaScript</title>
+    <meta
+      name="description"
+      content="Try a live event bus and explore Overhead's typed publish/subscribe API for JavaScript, TypeScript, and React."
+    />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="overhead.js"></script>
+    <script defer src="playground.js"></script>
+  </head>
+  <body>
+    <header>
+      <nav aria-label="Main">
+        <a href="#" class="brand"
+          ><svg
+            width="34"
+            height="34"
+            viewBox="0 0 40 40"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="5"
+          >
+            <circle cx="20" cy="20" r="16" />
+            <circle cx="20" cy="20" r="6" /></svg
+          >overhead</a
+        >
+        <span class="version">v{{version}}</span>
+        <a href="#install">Docs</a><a href="#playground">Playground</a
+        ><a href="https://github.com/jonkemp/overhead">GitHub ↗</a>
+      </nav>
+    </header>
+    <main>
+      <div class="hero">
+        <div>
+          <h1>One event.<br /><em>Many listeners.</em></h1>
+          <p>
+            A tiny, typed event bus for JavaScript and TypeScript. Connect
+            independent parts of your app, with optional hooks for React.
+          </p>
+          <div class="buttons">
+            <a class="primary" href="#quick-start"
+              >Quick start <span>→</span></a
+            >
+            <button id="copy" title="Copy install command">
+              <code>npm install overhead-js</code
+              ><svg
+                width="17"
+                height="17"
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+              >
+                <rect x="7" y="7" width="11" height="11" rx="2" />
+                <path d="M4 13H2V2H13V4" />
+              </svg>
+            </button>
+          </div>
+          <small id="copy-status" role="status"></small>
+        </div>
+        <div class="editor">
+          <div class="tabs">
+            <button aria-pressed="true">TypeScript</button
+            ><button aria-pressed="false">JavaScript</button
+            ><button aria-pressed="false">React</button>
+          </div>
+          <pre><code><i>import</i> { createPubSub } <i>from</i> <b>'overhead-js'</b>;
+
+<span class="typed"><i>type</i> Events = { message: <u>string</u> };
+</span><i>const</i> bus = <u>createPubSub</u><span class="typed">&lt;Events&gt;</span>();
+
+bus.<u>subscribe</u>(<b>'message'</b>, (text) <i>=&gt;</i> {
+  console.<u>log</u>(text);
+});
+
+bus.<u>publish</u>(<b>'message'</b>, <b>'Hello!'</b>);</code></pre>
+          <pre
+            hidden
+          ><code><i>import</i> { usePublish } <i>from</i> <b>'overhead-js/react'</b>;
+
+<s>// Render inside OverheadProvider</s>
+<i>function</i> <u>SendButton</u>() {
+  <i>const</i> send = <u>usePublish</u>(<b>'message'</b>);
+  <i>return</i> (
+    &lt;button onClick={() <i>=&gt;</i> send(<b>'Hello!'</b>)}&gt;
+      Send
+    &lt;/button&gt;
+  );
+}</code></pre>
+        </div>
+      </div>
+      <section id="playground">
+        <div class="heading">
+          <h2>Playground</h2>
+          <button id="reset">↺ Reset</button>
+        </div>
+        <p>
+          Publish a message, then toggle listeners to change who receives the
+          next one.
+        </p>
+        <div class="board">
+          <form>
+            <label for="message">Publisher</label>
+            <input id="message" required maxlength="90" value="Hello, world!" />
+            <button class="primary">Publish <span>→</span></button>
+          </form>
+          <svg
+            class="wires"
+            viewBox="0 0 300 240"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <path d="M0 120 C170 120 130 40 300 40" />
+            <path d="M0 120H300" />
+            <path d="M0 120 C170 120 130 200 300 200" />
+          </svg>
+          <div id="listeners">
+            <label><span>Console</span><input type="checkbox" checked /></label>
+            <label><span>Inbox</span><input type="checkbox" checked /></label>
+            <label
+              ><span>Welcome</span><code>once</code
+              ><input type="checkbox" checked
+            /></label>
+          </div>
+        </div>
+        <div class="log">
+          <strong>Event log</strong><output id="count"></output>
+        </div>
+        <ol aria-live="polite" id="events"></ol>
+      </section>
+      <div class="reference">
+        <nav aria-label="Documentation">
+          <strong>Documentation</strong><!-- links -->
+        </nav>
+        <article><!-- docs --></article>
+      </div>
+    </main>
+  </body>
+</html>
