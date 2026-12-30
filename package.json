@@ -39,7 +39,9 @@
 		"changeset": "changeset",
 		"version-packages": "changeset version && npm install --package-lock-only --ignore-scripts --no-audit --no-fund && prettier --write CHANGELOG.md",
 		"bench": "npm run build && node scripts/benchmark.js",
-		"size": "npm run build && node scripts/size.js"
+		"size": "npm run build && node scripts/size.js",
+		"examples": "npm run build && npm run build:examples",
+		"build:examples": "tsc -p examples/tsconfig.json && esbuild examples/vanilla/main.js examples/typescript/main.ts examples/react/main.tsx --bundle --outbase=examples --outdir=examples/dist --jsx=automatic --minify"
 	},
 	"keywords": [
 		"pubsub",

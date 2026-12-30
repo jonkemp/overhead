@@ -4,7 +4,7 @@ Tiny, framework-agnostic pubsub core with a TypeScript-first API.
 
 Import the core from `overhead-js`. React apps can also import hooks and a provider from `overhead-js/react`.
 
-[Quick start](#quick-start) · [Core API](#core-api) · [React API](#react-api) · [Upgrading](#upgrading-from-10x-to-110)
+[Quick start](#quick-start) · [Examples](#runnable-examples) · [Core API](#core-api) · [React API](#react-api) · [Upgrading](#upgrading-from-10x-to-110)
 
 ## When to use Pub/Sub
 
@@ -102,6 +102,28 @@ import { bus } from './events';
 
 bus.publish('userLoggedIn', { userId: '123' });
 ```
+
+## Runnable examples
+
+From the root of a [repository checkout](https://github.com/jonkemp/overhead), use Node 24 and run:
+
+```bash
+npm ci
+npm run examples
+```
+
+Open any of these local HTML files directly in your browser. Each example
+runs independently without a server or network access. The links below
+open the source code.
+
+| Example                                                                                       | Local file                       | Try it                                                                                                        |
+| --------------------------------------------------------------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| [Vanilla JS message relay](https://github.com/jonkemp/overhead/tree/main/examples/vanilla)    | `examples/vanilla/index.html`    | Pause the listener and send a message. Resume to see that missed events are not replayed.                     |
+| [TypeScript match tracker](https://github.com/jonkemp/overhead/tree/main/examples/typescript) | `examples/typescript/index.html` | Score for both teams. Compare the typed goal events with the one-time opening goal and payload-free reset.    |
+| [React notification center](https://github.com/jonkemp/overhead/tree/main/examples/react)     | `examples/react/index.html`      | Mute notifications and save a draft. The counter still updates while the notification component is unmounted. |
+
+The examples import the local package through its public entry points.
+After editing the source, rerun `npm run examples` and refresh the page.
 
 ## Core API
 
