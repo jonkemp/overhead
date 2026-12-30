@@ -35,7 +35,9 @@
 		"lint": "eslint . --max-warnings=0",
 		"format": "prettier --write .",
 		"format:check": "prettier --check .",
-		"test:coverage": "vitest run --coverage"
+		"test:coverage": "vitest run --coverage",
+		"changeset": "changeset",
+		"version-packages": "changeset version && npm install --package-lock-only --ignore-scripts --no-audit --no-fund && prettier --write CHANGELOG.md"
 	},
 	"keywords": [
 		"pubsub",
@@ -58,6 +60,7 @@
 		}
 	},
 	"devDependencies": {
+		"@changesets/cli": "^3.2.0",
 		"@eslint/js": "^10.0.1",
 		"@testing-library/react": "^16.3.0",
 		"@types/node": "^22.15.21",

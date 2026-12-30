@@ -190,3 +190,25 @@ npm run test:package  # Build and verify the npm tarball with Bash and tar
 CI checks linting, formatting, types, coverage, and the packaged library.
 The coverage check requires 100% of lines, statements, functions, and branches across `src/`.
 Open `coverage/index.html` after a coverage run to inspect individual files.
+
+## Releases
+
+For a change that should ship to npm, run `npm run changeset` and commit the
+generated Markdown file in `.changeset/` with your PR. Choose patch for a fix,
+minor for a backward-compatible feature, or major for a breaking change.
+Describe the effect on users and include migration steps when needed.
+Skip this step for internal tooling or documentation that needs no release.
+
+After CI passes on `main`, Changesets opens or updates a **Release overhead-js**
+PR with the version, lockfile, and changelog. Review those files before merging.
+Merging that PR triggers another full CI run. The release workflow then packs
+the library, publishes to npm, and creates a GitHub release and `vX.Y.Z` tag.
+
+Publishing uses npm trusted publishing from `.github/workflows/release.yml`
+in the GitHub `npm` environment restricted to `main`. Keep those names in sync
+with npm's trusted publisher settings. No npm token is needed.
+
+To troubleshoot a failed release, compare `npm view overhead-js version` with
+`package.json`, the GitHub tag, and the release. Run
+`npm run changeset -- publish-plan` to inspect pending work without publishing.
+Retry **Release** from GitHub Actions on `main` after fixing the cause.
