@@ -29,6 +29,7 @@
 		"build": "tsup --config tsup.config.ts",
 		"test": "vitest run",
 		"test:watch": "vitest",
+		"test:package": "npm run build && bash tests/package.sh",
 		"typecheck": "tsc --noEmit",
 		"prepublishOnly": "npm run test && npm run build"
 	},
