@@ -2,7 +2,9 @@
 
 Tiny, framework-agnostic pubsub core with a TypeScript-first API.
 
-Use the core package anywhere JavaScript runs, and add the optional React package only when you want hooks and provider-based integration in React apps.
+Import the core from `overhead-js`. React apps can also import hooks and a provider from `overhead-js/react`.
+
+[Quick start](#quick-start) · [Core API](#core-api) · [React API](#react-api) · [Upgrading](#upgrading-from-10x-to-110)
 
 ## When to use Pub/Sub
 
@@ -35,7 +37,9 @@ In React, consider Pub/Sub when multiple independent parts of an application nee
 npm install overhead-js
 ```
 
-## Usage (ESM/CJS)
+## Quick start
+
+Create one bus and share it between publishers and subscribers. This example uses TypeScript and ES modules.
 
 ```ts
 import { createPubSub } from 'overhead-js';
@@ -54,7 +58,16 @@ bus.publish('scoreUpdated', { home: 1, away: 0 });
 unsubscribe();
 ```
 
-### TypeScript example: login events
+For CommonJS, use `require` instead of the import above.
+
+```js
+const { createPubSub } = require('overhead-js');
+const bus = createPubSub();
+bus.subscribe('message', console.log);
+bus.publish('message', 'Hello');
+```
+
+### Share a bus across modules
 
 Create a shared event bus in a module that publishers and subscribers can import:
 
@@ -90,7 +103,121 @@ import { bus } from './events';
 bus.publish('userLoggedIn', { userId: '123' });
 ```
 
-## React Adapter
+## Core API
+
+### `createPubSub<Events>(): PubSub<Events>`
+
+Creates an independent bus. Each string key in `Events` names a topic and
+its value type defines the payload. Without a type argument, the default
+`EventMap` accepts string topics and gives handlers an `unknown` payload.
+Types are checked at compile time. The bus does not validate data at runtime.
+
+| Method                                | Returns       | Behavior                                                              |
+| ------------------------------------- | ------------- | --------------------------------------------------------------------- |
+| `subscribe(topic, handler, options?)` | `Unsubscribe` | Call the handler for each delivery until removed.                     |
+| `once(topic, handler, options?)`      | `Unsubscribe` | Remove the registration before its first invocation.                  |
+| `publish(topic, payload)`             | `void`        | Deliver the payload synchronously to current listeners.               |
+| `publish(topic)`                      | `void`        | Notify listeners on a payload-free topic.                             |
+| `size(topic?)`                        | `number`      | Count active registrations on one topic or across the bus.            |
+| `clear(topic?)`                       | `void`        | Remove listeners from one topic or, with no argument, the entire bus. |
+
+A handler has type `EventHandler<Payload>`, a function that takes the
+topic's payload and returns `void`. The optional `SubscriptionOptions`
+object accepts `{ signal?: AbortSignal }`. Both subscription methods return
+an `Unsubscribe` function of type `() => void`. Calling it more than once
+is safe, even after registering the same handler again.
+
+```ts
+import { createPubSub } from 'overhead-js';
+
+const bus = createPubSub<{ progress: number; done: void }>();
+bus.subscribe('progress', (percent) => console.log(percent));
+bus.once('done', () => bus.clear('progress'));
+
+console.log(bus.size('progress')); // 1
+console.log(bus.size()); // 2
+bus.publish('done');
+console.log(bus.size()); // 0
+```
+
+### Events without a payload
+
+Declare a topic as `void` when the event itself is enough information.
+
+```ts
+import { createPubSub } from 'overhead-js';
+
+type Events = { logout: void; message: string };
+const bus = createPubSub<Events>();
+
+bus.once('logout', () => console.log('Signed out'));
+bus.publish('logout');
+bus.publish('message', 'Welcome back');
+```
+
+Omitting the payload delivers `undefined` to listeners. An explicit
+`bus.publish('logout', undefined)` still works. TypeScript requires a string
+for `message`. In a React component under `OverheadProvider`, use
+`const logout = usePublish<Events, 'logout'>('logout')` and call `logout()`.
+
+### One-time subscriptions
+
+Use `once` to handle the next event on a topic. The listener removes itself
+before calling your handler, so a nested publish or a thrown error cannot
+cause it to run again.
+
+```ts
+import { createPubSub } from 'overhead-js';
+
+const bus = createPubSub<{ ready: string }>();
+const cancel = bus.once('ready', (name) => console.log(name));
+
+bus.publish('ready', 'first'); // Logs "first"
+bus.publish('ready', 'second'); // No output
+```
+
+Call `cancel()` before delivery to stop listening. Each `once` call creates
+an independent registration, even for the same handler. Pending registrations
+count toward `size()` and can be removed with `clear()`.
+
+### Cancel subscriptions together
+
+Pass an `AbortSignal` to `subscribe` or `once` to tie several listeners to the
+same lifetime. The optional third argument has the exported type `SubscriptionOptions`.
+
+```ts
+import { createPubSub } from 'overhead-js';
+
+const bus = createPubSub<{ message: string; ready: boolean }>();
+const controller = new AbortController();
+const { signal } = controller;
+
+bus.subscribe('message', (text) => console.log(text), { signal });
+bus.once('ready', (ready) => console.log(ready), { signal });
+
+// When the view closes, cancel both pending listeners.
+controller.abort();
+```
+
+An already aborted signal skips registration and returns a harmless cleanup
+function. You can still unsubscribe manually. Manual cleanup, one-time delivery,
+and `clear()` detach the corresponding abort listeners.
+
+Repeated `subscribe` calls with the same topic and handler share one registration
+and keep its original signal. Either cleanup function removes it. Each `once` call can use a separate signal.
+
+### Delivery order and errors
+
+- Handlers run synchronously in registration order. A synchronous exception stops delivery and propagates to the publisher. The bus does not await promises returned by async handlers.
+- Each publish starts with the current registrations. Listeners added during delivery first become eligible on the next publish, even if it happens inside a handler.
+- Removing, aborting, or clearing a registration before its turn skips it. Publishing to a topic with no listeners has no effect.
+
+## React API
+
+Import the provider and hooks from `overhead-js/react`. All three hooks use
+the nearest `OverheadProvider` and throw if called outside a provider.
+Use the same event map for the bus and its hooks. TypeScript cannot infer
+a hook's event map from the surrounding component tree.
 
 ```tsx
 import { createPubSub } from 'overhead-js';
@@ -104,7 +231,7 @@ type Events = {
   toast: { message: string };
 };
 
-const testBus = createPubSub<Events>();
+const toastBus = createPubSub<Events>();
 
 function ToastListener() {
   useSubscription<Events, 'toast'>('toast', (payload) => {
@@ -126,7 +253,7 @@ function ToastButton() {
 
 export function App() {
   return (
-    <OverheadProvider bus={testBus}>
+    <OverheadProvider bus={toastBus}>
       <ToastListener />
       <ToastButton />
     </OverheadProvider>
@@ -134,9 +261,52 @@ export function App() {
 }
 ```
 
-Use `bus` injection on `OverheadProvider` when you want a scoped event bus in tests.
+### `<OverheadProvider bus={bus}>`
 
-## Usage (Script Tag)
+Renders its children with access to the supplied `PubSub<Events>`. Omit
+`bus` to create an isolated bus for the lifetime of the provider. Pass a
+stable instance to share events with code outside React or inspect events
+in tests. The exported props type is `OverheadProviderProps<Events>`.
+
+### `usePubSub<Events>(): PubSub<Events>`
+
+Returns the provider's bus. Use it to access methods such as `once` and
+`size`. When subscribing in an effect, return the cleanup function so an
+unmounted component cannot receive a later event.
+
+```tsx
+import { useEffect } from 'react';
+import { usePubSub } from 'overhead-js/react';
+
+function FirstToast() {
+  const bus = usePubSub<{ toast: { message: string } }>();
+
+  useEffect(() => {
+    return bus.once('toast', ({ message }) => console.log(message));
+  }, [bus]);
+
+  return null;
+}
+```
+
+### `usePublish<Events, Topic>(topic)`
+
+Returns a callback that publishes to the selected topic and returns `void`.
+Its identity stays stable while the bus and topic stay the same. In
+`ToastButton` above, the callback takes `{ message: string }`. For a `void`
+topic, call the callback without arguments.
+
+### `useSubscription<Events, Topic>(topic, handler): void`
+
+Subscribes in an effect and calls the latest handler with each payload.
+Changing the handler alone keeps the subscription in place. Changing the
+topic or bus replaces it. Unmounting removes it. For manual cancellation or
+an abort signal, use the bus returned by `usePubSub` inside an effect.
+
+## Browser script
+
+The standalone build exposes the core as `window.Overhead`. Load it before
+your application script. The React adapter is available through modules only.
 
 ```html
 <script src="https://unpkg.com/overhead-js/dist/index.global.js"></script>
@@ -152,85 +322,22 @@ Use `bus` injection on `OverheadProvider` when you want a scoped event bus in te
 </script>
 ```
 
-## API
+## Compatibility
 
-- createPubSub()
-- subscribe(topic, handler, options?)
-- once(topic, handler, options?)
-- publish(topic, payload)
-- clear(topic?)
-- size(topic?)
-- OverheadProvider
-- usePubSub()
-- usePublish(topic)
-- useSubscription(topic, handler)
+- The core and React entry points ship ES modules, CommonJS, and TypeScript declarations. Both module builds and the browser script target ES2019.
+- The core runs without React. The adapter requires React 18 or later.
+- Signal cancellation requires an `AbortSignal` implementation. In environments without one, use the returned cleanup function.
+- TypeScript projects need `AbortSignal` declarations from the DOM library or Node types. The package checks compile consumers in strict mode with NodeNext module resolution.
 
-### Events without a payload
+## Upgrading from 1.0.x to 1.1.0
 
-Declare a topic as `void` when the event itself is enough information.
+Existing calls to `subscribe(topic, handler)` and `publish(topic, payload)`
+continue to work. You can adopt the new features independently.
 
-```ts
-type Events = { logout: void; message: string };
-const bus = createPubSub<Events>();
-
-bus.once('logout', () => console.log('Signed out'));
-bus.publish('logout');
-bus.publish('message', 'Welcome back');
-```
-
-Omitting the payload delivers `undefined` to listeners. An explicit
-`bus.publish('logout', undefined)` still works. TypeScript requires a string
-for `message`. In a React component under `OverheadProvider`, use
-`const logout = usePublish<Events, 'logout'>('logout')` and call `logout()`.
-
-### One-time subscriptions
-
-Use `once` to handle the next event on a topic. The listener removes itself
-before calling your handler, so a nested publish or a thrown error cannot
-cause it to run again.
-
-```ts
-const bus = createPubSub<{ ready: string }>();
-const cancel = bus.once('ready', (name) => console.log(name));
-
-bus.publish('ready', 'first'); // Logs "first"
-bus.publish('ready', 'second'); // No output
-```
-
-Call `cancel()` before delivery to stop listening. Each `once` call creates
-an independent registration, even for the same handler. Pending registrations
-count toward `size()` and can be removed with `clear()`.
-
-### Cancel subscriptions together
-
-Pass an `AbortSignal` to `subscribe` or `once` to tie several listeners to the
-same lifetime. The optional third argument has the exported type `SubscriptionOptions`.
-
-```ts
-const bus = createPubSub<{ message: string; ready: boolean }>();
-const controller = new AbortController();
-const { signal } = controller;
-
-bus.subscribe('message', (text) => console.log(text), { signal });
-bus.once('ready', (ready) => console.log(ready), { signal });
-
-// When the view closes, cancel both pending listeners.
-controller.abort();
-```
-
-An already aborted signal skips registration and returns a harmless cleanup
-function. You can still unsubscribe manually. Manual cleanup, one-time delivery,
-and `clear()` detach the corresponding abort listeners.
-
-Repeated `subscribe` calls with the same topic and handler keep the original
-signal, if any. Each `once` call can use a separate signal.
-
-### Delivery and cleanup
-
-- `publish` calls handlers synchronously in subscription order. If a handler throws, the error reaches the publisher and delivery stops.
-- Calling `subscribe` twice with the same function and topic creates one registration. Either cleanup function removes it. Repeating cleanup leaves later registrations intact.
-- Each publish starts with the current registrations. New registrations wait for the next publish, including a nested publish. Unsubscribing or clearing skips pending handlers that were removed.
-- `size(topic)` counts registrations for one topic, and `size()` counts them across all topics. Use `clear(topic)` to remove one topic's handlers or `clear()` to remove all handlers.
+- Replace a handler that unsubscribes itself with `once` to avoid repeated calls during nested publishes.
+- Use one `AbortController` for listeners that share a lifetime. Individual cleanup functions still work.
+- Declare notifications as `void` to omit the payload. Passing `undefined` explicitly remains valid.
+- If you implement or mock `PubSub<Events>`, add `once`, support the optional subscription options, and allow payload-free publishes. Tests can use `createPubSub<Events>()` directly.
 
 ## Development
 
