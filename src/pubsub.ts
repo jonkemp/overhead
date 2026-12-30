@@ -9,6 +9,10 @@ export interface PubSub<Events extends EventMap = EventMap> {
     topic: Topic,
     handler: EventHandler<Events[Topic]>,
   ): Unsubscribe;
+  once<Topic extends keyof Events & string>(
+    topic: Topic,
+    handler: EventHandler<Events[Topic]>,
+  ): Unsubscribe;
   publish<Topic extends keyof Events & string>(
     topic: Topic,
     payload: Events[Topic],
@@ -49,6 +53,14 @@ export function createPubSub<
     return unsubscribe;
   };
 
+  const once: PubSub<Events>['once'] = (topic, handler) => {
+    const unsubscribe = subscribe(topic, (payload) => {
+      unsubscribe();
+      handler(payload);
+    });
+    return unsubscribe;
+  };
+
   const publish: PubSub<Events>['publish'] = (topic, payload) => {
     const handlers = topicHandlers.get(topic);
     if (!handlers) {
@@ -85,6 +97,7 @@ export function createPubSub<
 
   return {
     subscribe,
+    once,
     publish,
     clear,
     size,

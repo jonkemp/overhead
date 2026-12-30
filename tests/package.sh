@@ -21,6 +21,11 @@ const browser = {};
 runInNewContext(readFileSync('node_modules/overhead-js/dist/index.global.js', 'utf8'), browser);
 for (const api of [await import('overhead-js'), require('overhead-js'), browser.Overhead]) {
   const bus = api.createPubSub();
+  const seen = [];
+  bus.once('count', value => seen.push(value));
+  bus.publish('count', 1);
+  bus.publish('count', 2);
+  assert.deepEqual(seen, [1]);
   let received;
   bus.subscribe('message', value => { received = value; });
   bus.publish('message', 'ok');
@@ -40,6 +45,12 @@ import { usePublish } from 'overhead-js/react';
 type Events = { count: number };
 const bus = createPubSub<Events>();
 bus.subscribe('count', value => value.toFixed());
+const cancel = bus.once('count', value => value.toFixed());
+cancel();
+// @ts-expect-error Unknown topic
+bus.once('missing', () => {});
+// @ts-expect-error Payload is a number
+bus.once('count', value => value.toUpperCase());
 bus.publish('count', 1);
 // @ts-expect-error Unknown topic
 bus.publish('missing', 1);

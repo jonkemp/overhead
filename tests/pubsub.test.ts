@@ -1,4 +1,4 @@
-import { describe, expect, it, test, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { createPubSub } from '../src';
 
@@ -112,5 +112,56 @@ describe('createPubSub', () => {
     expect(pending).not.toHaveBeenCalled();
   });
 
-  test.todo('supports one-time listeners in a future release');
+  it('removes a one-time listener before nested delivery', () => {
+    const bus = createPubSub<{ count: number }>();
+    const values: number[] = [];
+    bus.once('count', (value) => {
+      values.push(value);
+      expect(bus.size('count')).toBe(0);
+      bus.publish('count', value + 1);
+    });
+
+    expect(bus.size()).toBe(1);
+    bus.publish('count', 1);
+    bus.publish('count', 3);
+    expect(values).toEqual([1]);
+  });
+
+  it('keeps one-time registrations independent of each other and subscribe', () => {
+    const bus = createPubSub();
+    const handler = vi.fn();
+    bus.subscribe('a', handler);
+    const cancel = bus.once('a', handler);
+    bus.once('a', handler);
+    expect(bus.size('a')).toBe(3);
+    cancel();
+    cancel();
+    bus.publish('a', 1);
+    bus.publish('a', 2);
+    expect(handler.mock.calls).toEqual([[1], [1], [2]]);
+    expect(bus.size()).toBe(1);
+  });
+
+  it('clears one-time listeners by topic or across the bus', () => {
+    const bus = createPubSub();
+    const handler = vi.fn();
+    bus.once('a', handler);
+    bus.once('b', handler);
+    bus.clear('a');
+    bus.publish('a', 1);
+    expect(bus.size('b')).toBe(1);
+    bus.clear();
+    bus.publish('b', 2);
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  it('consumes a one-time listener even when it throws', () => {
+    const bus = createPubSub();
+    bus.once('a', () => {
+      throw new Error('failed');
+    });
+    expect(() => bus.publish('a', 1)).toThrow('failed');
+    expect(bus.size()).toBe(0);
+    expect(() => bus.publish('a', 2)).not.toThrow();
+  });
 });
