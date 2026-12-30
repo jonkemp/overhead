@@ -22,6 +22,8 @@
 
 <!-- Describe how you verified the change. For bug fixes, include the regression case. Remove checks that don't apply and explain any skipped checks. -->
 
+- [ ] `npm run lint`
+- [ ] `npm run format:check`
 - [ ] `npm run typecheck`
-- [ ] `npm test`
+- [ ] `npm run test:coverage`
 - [ ] `npm run test:package` (builds and checks the npm tarball)

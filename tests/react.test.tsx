@@ -110,8 +110,13 @@ describe('React adapter', () => {
     );
 
     const { rerender, unmount } = renderHook(
-      ({ topic, handler }: { topic: keyof Events; handler: (n: number) => void }) =>
-        useSubscription<Events, keyof Events>(topic, handler),
+      ({
+        topic,
+        handler,
+      }: {
+        topic: keyof Events;
+        handler: (n: number) => void;
+      }) => useSubscription<Events, keyof Events>(topic, handler),
       { wrapper, initialProps: { topic: 'a' as keyof Events, handler: first } },
     );
 
