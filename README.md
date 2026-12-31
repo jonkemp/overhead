@@ -5,36 +5,25 @@
 [![Core ESM gzip baseline for v1.1.0: 451 bytes](https://img.shields.io/badge/core%20gzip%20%28v1.1.0%29-451%20B-blue)](https://github.com/jonkemp/overhead#performance)
 [![Required coverage: 100%](https://img.shields.io/badge/coverage%20required-100%25-brightgreen)](https://github.com/jonkemp/overhead/blob/main/vitest.config.ts)
 
-Tiny, framework-agnostic pubsub core with a TypeScript-first API.
+A lightweight, typed event bus for decoupled application logic and cross-component communication, with optional React bindings.
 
 Import the core from `overhead-js`. React apps can also import hooks and a provider from `overhead-js/react`.
 
-[Live playground](https://jonkemp.github.io/overhead/#playground) · [Quick start](#quick-start) · [Examples](#runnable-examples) · [Core API](#core-api) · [React API](#react-api) · [Upgrading](#upgrading-from-10x-to-110)
+[Live playground](https://jonkemp.github.io/overhead/#playground) · [Quick start](#quick-start) · [React quick start](#cross-component-commands) · [Examples](#runnable-examples) · [Core API](#core-api) · [React API](#react-api) · [Upgrading](#upgrading-from-10x-to-110)
 
-## When to use Pub/Sub
+## When to use Overhead
 
-Publish/subscribe (Pub/Sub) lets one part of an application announce an event while other parts independently decide how to respond. It is particularly useful for:
+Use Overhead for a command or event that a mounted listener can handle now. A history row can request input focus without holding the input’s DOM ref. An editor can announce a save without importing its revision history or word count plugins.
 
-- **Cross-component communication:** Send events between React components that aren't directly related in the component tree.
-- **Decoupling application logic:** One module publishes an event without knowing which modules will respond.
-- **Notifications:** Trigger toast messages, alerts, or status updates from anywhere in an application.
-- **Analytics:** Publish user actions that analytics services can independently track.
-- **Real-time applications:** Distribute WebSocket messages, chat events, or live updates.
-- **Plugin architectures:** Allow independently developed modules to communicate through events.
+| What needs to happen?                                                                   | Start with                                   |
+| --------------------------------------------------------------------------------------- | -------------------------------------------- |
+| A parent tells one child what to render, or a child calls one known owner               | Props and callbacks                          |
+| The screen needs the current expression or history, even after a component mounts later | React state or a reducer                     |
+| Many descendants need the same value or service                                         | React Context                                |
+| Independent controls need to request focus, or several extensions react to a save       | Overhead                                     |
+| A caller must wait for validation, persistence or a result                              | A direct function call or an awaited promise |
 
-### How does it compare to React state management?
-
-| Approach        | Best use case                                  |
-| --------------- | ---------------------------------------------- |
-| Props           | Parent-to-child communication                  |
-| React Context   | Shared state across components                 |
-| Zustand / Redux | Global application state                       |
-| Pub/Sub         | Broadcasting events across independent modules |
-| TanStack Query  | Managing asynchronous server state             |
-
-Pub/Sub communicates that something happened; it does not maintain the current state of your application. For example, publishing `userLoggedIn` makes sense. If components need to know whether a user is currently logged in, React Context or a state store is generally a better fit. A subscriber that starts listening after an event was published will not receive that earlier event.
-
-In React, consider Pub/Sub when multiple independent parts of an application need to react to the same event, particularly when those parts shouldn't know about each other. For ordinary component communication, favor props, Context, or a state management library before introducing Pub/Sub.
+A shared ref is often enough for two siblings. Reach for events when adding a control would otherwise require forwarding a callback through components that never use it. Overhead does not replay events. Keep any value a late subscriber needs in state.
 
 ## Install
 
@@ -43,6 +32,8 @@ npm install overhead-js
 ```
 
 ## Quick start
+
+Using React? Start with [cross-component commands](#cross-component-commands) and `createOverhead`.
 
 Create one bus and share it between publishers and subscribers. This example uses TypeScript and ES modules.
 
@@ -107,6 +98,45 @@ import { bus } from './events';
 
 bus.publish('userLoggedIn', { userId: '123' });
 ```
+
+## Cross-component commands
+
+For new React code, start with `createOverhead<Events>()` from `overhead-js/react`. Define it once outside your components. The topic determines the payload type for every publisher and subscriber.
+
+```tsx
+import { useRef } from 'react';
+import { createOverhead } from 'overhead-js/react';
+
+const Calculator = createOverhead<{ 'input:focus': void }>();
+
+function ExpressionField() {
+  const input = useRef<HTMLInputElement>(null);
+  Calculator.useSubscription('input:focus', () => input.current?.focus());
+  return <input ref={input} aria-label="Expression" />;
+}
+
+function FocusButton() {
+  const focus = Calculator.usePublish('input:focus');
+  return <button onClick={() => focus()}>Focus expression</button>;
+}
+
+export function App() {
+  return (
+    <Calculator.Provider>
+      <ExpressionField />
+      <FocusButton />
+    </Calculator.Provider>
+  );
+}
+```
+
+The input owns its ref. Another component under the same provider can publish `input:focus` without changing the input or its parents. Each provider creates a separate bus by default. The hook subscribes after mount and cleans up on unmount. If the input is absent when the command fires, the request is lost.
+
+### How Recalculator uses it
+
+[Recalculator’s history list](https://github.com/jonkemp/recalculator/blob/7f65327634284d2df531dbf471e92f9f5b6fbac2/src/components/EntryList.tsx) edits the expression through a callback, then requests focus. A successful submission also requests focus. The [form](https://github.com/jonkemp/recalculator/blob/7f65327634284d2df531dbf471e92f9f5b6fbac2/src/components/EntryForm.tsx) handles both requests. A reducer owns the expression and history.
+
+The [event module](https://github.com/jonkemp/recalculator/blob/7f65327634284d2df531dbf471e92f9f5b6fbac2/src/calculator/events.ts) gives the React provider and non-component code access to the same bus through `<Calculator.Provider bus={bus}>`. Context distributes the bus instance. Publishing on a stable bus leaves the Context value unchanged. A listener that sets React state can still cause a render.
 
 ## Runnable examples
 
@@ -236,13 +266,43 @@ and `clear()` detach the corresponding abort listeners.
 Repeated `subscribe` calls with the same topic and handler share one registration
 and keep its original signal. Either cleanup function removes it. Each `once` call can use a separate signal.
 
+## Delivery and errors
+
+`publish` calls the currently registered handlers before returning. A listener can read the payload immediately. If a React handler dispatches a state update, the next render and its effects may still be pending.
+
+For example, Recalculator publishes `calculation:saved` after dispatching an accepted entry. Its persistence effect runs later. Read the entry from the event payload. If a caller needs confirmation that a write succeeded, await the write directly.
+
 ### Delivery order and errors
 
 - Handlers run synchronously in registration order. A synchronous exception stops delivery and propagates to the publisher. The bus does not await promises returned by async handlers.
 - Each publish starts with the current registrations. Listeners added during delivery first become eligible on the next publish, even if it happens inside a handler.
 - Removing, aborting, or clearing a registration before its turn skips it. Publishing to a topic with no listeners has no effect.
 
+### Handling a subscriber failure
+
+A rejected promise is different from a synchronous throw. Delivery continues, but Overhead does not catch the rejection. Catch errors inside each independent listener. A `try/catch` around `publish` alone cannot handle a later rejection.
+
+```ts
+import { createPubSub } from 'overhead-js';
+
+const bus = createPubSub<{ saved: string }>();
+
+export function watchSaves(handle: (id: string) => void | Promise<void>) {
+  return bus.subscribe('saved', async (id) => {
+    try {
+      await handle(id);
+    } catch (error) {
+      console.error('Save listener failed', error);
+    }
+  });
+}
+```
+
+Keep the returned cleanup function and call it when the listener is no longer needed. The same pattern works inside a React subscription. See [Recalculator’s saved-entry wrapper](https://github.com/jonkemp/recalculator/blob/7f65327634284d2df531dbf471e92f9f5b6fbac2/src/calculator/events.ts).
+
 ## React API
+
+Start with the [typed focus example](#cross-component-commands). The following editor uses a payload and two topics. See [delivery and errors](#delivery-and-errors) for timing and failure behavior.
 
 ### `createOverhead<Events>()`
 

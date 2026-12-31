@@ -80,16 +80,16 @@ bus.<u>subscribe</u>(<b>'message'</b>, (text) <i>=&gt;</i> {
 bus.<u>publish</u>(<b>'message'</b>, <b>'Hello!'</b>);</code></pre>
           <pre
             hidden
-          ><code><i>import</i> { usePublish } <i>from</i> <b>'overhead-js/react'</b>;
+          ><code><i>import</i> { createOverhead } <i>from</i> <b>'overhead-js/react'</b>;
 
-<s>// Render inside OverheadProvider</s>
-<i>function</i> <u>SendButton</u>() {
-  <i>const</i> send = <u>usePublish</u>(<b>'message'</b>);
-  <i>return</i> (
-    &lt;button onClick={() <i>=&gt;</i> send(<b>'Hello!'</b>)}&gt;
-      Send
-    &lt;/button&gt;
-  );
+<i>const</i> App = <u>createOverhead</u>&lt;{
+  <b>'input:focus'</b>: <u>void</u>;
+}&gt;();
+
+<s>// Render inside App.Provider</s>
+<i>function</i> <u>FocusButton</u>() {
+  <i>const</i> focus = App.<u>usePublish</u>(<b>'input:focus'</b>);
+  <i>return</i> &lt;button onClick={() <i>=&gt;</i> focus()}&gt;Focus&lt;/button&gt;;
 }</code></pre>
         </div>
       </div>
