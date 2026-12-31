@@ -36,7 +36,7 @@ for (const api of [await import('overhead-js'), require('overhead-js'), browser.
   assert.equal(received, 'ok');
 }
 for (const api of [await import('overhead-js/react'), require('overhead-js/react')]) {
-  for (const name of ['OverheadProvider', 'usePubSub', 'useSubscription', 'usePublish']) {
+  for (const name of ['createOverhead', 'OverheadProvider', 'usePubSub', 'useSubscription', 'usePublish']) {
     assert.equal(typeof api[name], 'function');
   }
 }
@@ -44,9 +44,21 @@ JS
 
 cat > consumer.mts <<'TS'
 import { createPubSub, type SubscriptionOptions } from 'overhead-js';
-import { usePublish } from 'overhead-js/react';
+import { createOverhead, usePublish } from 'overhead-js/react';
 
 type Events = { count: number; logout: void };
+const App = createOverhead<Events>();
+App.useSubscription('count', value => value.toFixed());
+App.usePublish('logout')();
+App.usePublish('count')(1);
+// @ts-expect-error Unknown topic
+App.usePublish('missing');
+// @ts-expect-error Wrong payload
+App.usePublish('count')('1');
+// @ts-expect-error Wrong handler
+App.useSubscription('count', (value: string) => {});
+// @ts-expect-error Raw bus uses the same map
+App.usePubSub().publish('missing', 1);
 const bus = createPubSub<Events>();
 bus.publish('logout');
 bus.publish('logout', undefined);

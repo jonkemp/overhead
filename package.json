@@ -41,7 +41,7 @@
 		"bench": "npm run build && node scripts/benchmark.js",
 		"size": "npm run build && node scripts/size.js",
 		"examples": "npm run build && npm run build:examples",
-		"build:examples": "tsc -p examples/tsconfig.json && esbuild examples/vanilla/main.js examples/typescript/main.ts examples/react/main.tsx --bundle --outbase=examples --outdir=examples/dist --jsx=automatic --minify",
+		"build:examples": "tsc -p examples/tsconfig.json && esbuild examples/vanilla/main.js examples/typescript/main.ts examples/react/main.tsx examples/plugins/main.tsx --bundle --outbase=examples --outdir=examples/dist --jsx=automatic --minify",
 		"site": "npm run build && npm run build:site",
 		"build:site": "node site/build.js"
 	},

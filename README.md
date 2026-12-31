@@ -126,6 +126,7 @@ open the source code.
 | [Vanilla JS message relay](https://github.com/jonkemp/overhead/tree/main/examples/vanilla)    | `examples/vanilla/index.html`    | Pause the listener and send a message. Resume to see that missed events are not replayed.                     |
 | [TypeScript match tracker](https://github.com/jonkemp/overhead/tree/main/examples/typescript) | `examples/typescript/index.html` | Score for both teams. Compare the typed goal events with the one-time opening goal and payload-free reset.    |
 | [React notification center](https://github.com/jonkemp/overhead/tree/main/examples/react)     | `examples/react/index.html`      | Mute notifications and save a draft. The counter still updates while the notification component is unmounted. |
+| [React editor plugins](https://github.com/jonkemp/overhead/tree/main/examples/plugins)        | `examples/plugins/index.html`    | Turn off word count, save a revision and restore an earlier draft from history.                               |
 
 The examples import the local package through its public entry points.
 After editing the source, rerun `npm run examples` and refresh the page.
@@ -240,6 +241,56 @@ and keep its original signal. Either cleanup function removes it. Each `once` ca
 - Removing, aborting, or clearing a registration before its turn skips it. Publishing to a topic with no listeners has no effect.
 
 ## React API
+
+### `createOverhead<Events>()`
+
+Define a typed React context once at module scope. Import the same factory
+result in the editor and its plugins. Each mounted provider creates its own
+bus by default. Pass `bus={bus}` to connect an existing typed bus.
+
+```tsx
+import { useState } from 'react';
+import { createOverhead } from 'overhead-js/react';
+
+export const Editor = createOverhead<{
+  'draft:saved': string;
+  'draft:restore': string;
+}>();
+
+function SaveButton({ text }: { text: string }) {
+  const save = Editor.usePublish('draft:saved');
+  return <button onClick={() => save(text)}>Save</button>;
+}
+
+function WordCount() {
+  const [count, setCount] = useState(0);
+  Editor.useSubscription('draft:saved', (text) => {
+    setCount(text.match(/\S+/g)?.length ?? 0);
+  });
+  return <span>{count} words</span>;
+}
+
+function Workspace() {
+  return (
+    <Editor.Provider>
+      <SaveButton text="First draft" />
+      <WordCount />
+    </Editor.Provider>
+  );
+}
+```
+
+`Editor.usePubSub()` returns the typed bus. All three hooks require the
+nearest matching `Editor.Provider`. A different factory or the standalone
+`OverheadProvider` cannot supply this context.
+
+In the [editor example](https://github.com/jonkemp/overhead/tree/main/examples/plugins),
+history and word count subscribe independently. History can request a restore
+without importing the draft component. Unmounting word count removes its
+subscription. When remounted, it waits for the next save because events
+are never replayed.
+
+### Standalone hooks
 
 Import the provider and hooks from `overhead-js/react`. All three hooks use
 the nearest `OverheadProvider` and throw if called outside a provider.
@@ -394,14 +445,14 @@ Open `coverage/index.html` after a coverage run to inspect individual files.
 ## Performance
 
 Run `npm run size` after `npm ci` to rebuild and check all five JavaScript
-entry points. These v1.1.0 measurements are in bytes.
+entry points. These measurements are in bytes.
 
 | Entry          | Minified | Minified + gzip |
 | -------------- | -------: | --------------: |
 | Core ESM       |      835 |             451 |
-| React ESM      |    1,449 |             739 |
+| React ESM      |    1,611 |             788 |
 | Core CommonJS  |    1,503 |             731 |
-| React CommonJS |    2,403 |           1,041 |
+| React CommonJS |    2,542 |           1,080 |
 | Browser global |    1,294 |             684 |
 
 The size check minifies in memory with esbuild and applies gzip level 9.

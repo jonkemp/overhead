@@ -1,5 +1,5 @@
 {
   "extends": "../tsconfig.json",
   "compilerOptions": { "noEmit": true, "types": ["react", "react-dom"] },
-  "include": ["typescript/main.ts", "react/main.tsx"]
+  "include": ["typescript/main.ts", "react/main.tsx", "plugins/main.tsx"]
 }
