@@ -110,6 +110,8 @@ bus.publish('userLoggedIn', { userId: '123' });
 
 ## Runnable examples
 
+[Try the React plugin playground](https://jonkemp.github.io/overhead/#plugins) to save and restore drafts in your browser.
+
 From the root of a [repository checkout](https://github.com/jonkemp/overhead), use Node 24 and run:
 
 ```bash

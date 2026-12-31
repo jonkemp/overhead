@@ -7,7 +7,7 @@ export function WordCount() {
     setCount(text.trim().split(/\s+/).length),
   );
   return (
-    <div id="stats" className="panel">
+    <div id="stats" aria-live="polite" className="panel">
       {count === undefined
         ? 'Save a revision to count words.'
         : `Last save · ${count} ${count === 1 ? 'word' : 'words'}`}
@@ -22,7 +22,7 @@ export function History() {
     setRevisions((previous) => [text, ...previous]),
   );
   return (
-    <section id="history" className="panel">
+    <section id="history" aria-live="polite" className="panel">
       <div className="tag">Revision history</div>
       {!revisions.length && 'No revisions yet.'}
       {revisions.map((text, index) => (

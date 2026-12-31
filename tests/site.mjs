@@ -1,0 +1,29 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { JSDOM } from 'jsdom';
+
+test('the docs load the plugin editor once and retain drafts across toggles', async (t) => {
+  const { window } = await JSDOM.fromFile('site/dist/index.html', {
+    resources: 'usable',
+    runScripts: 'dangerously',
+  });
+  t.after(() => window.close());
+  await new Promise((resolve) =>
+    window.addEventListener('load', resolve, { once: true }),
+  );
+  const find = (selector) => window.document.querySelector(selector);
+  const bundle = 'script[src="plugins.js"]';
+  assert.equal(find(bundle), null);
+  const toggle = find('#plugins summary');
+  assert.ok(toggle);
+  toggle.click();
+  await t.waitFor(() => assert.ok(find('#draft')));
+  find('#save').click();
+  await t.waitFor(() => assert.ok(find('#history button')));
+  toggle.click();
+  await t.waitFor(() => assert.equal(find('#plugins').open, false));
+  toggle.click();
+  await t.waitFor(() => assert.equal(find('#plugins').open, true));
+  assert.equal(window.document.querySelectorAll(bundle).length, 1);
+  assert.ok(find('#history button'));
+});
