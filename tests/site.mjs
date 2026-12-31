@@ -27,3 +27,26 @@ test('the docs load the plugin editor once and retain drafts across toggles', as
   assert.equal(window.document.querySelectorAll(bundle).length, 1);
   assert.ok(find('#history button'));
 });
+
+test('React readers can find the typed command example and delivery rules', async (t) => {
+  const { window } = await JSDOM.fromFile('site/dist/index.html');
+  t.after(() => window.close());
+  const doc = window.document;
+  for (const id of [
+    'when-to-use-overhead',
+    'cross-component-commands',
+    'delivery-and-errors',
+  ]) {
+    assert.ok(doc.querySelector('nav a[href="#' + id + '"]'), id);
+    assert.ok(doc.getElementById(id), id);
+  }
+  assert.match(
+    doc.querySelector('.editor pre:last-child').textContent,
+    /createOverhead/,
+  );
+  assert.ok(
+    doc.querySelector(
+      '#cross-component-commands a[href*="jonkemp/recalculator"]',
+    ),
+  );
+});
