@@ -5,6 +5,8 @@ import { build } from 'esbuild';
 
 // Bundle baseline in bytes: [minified, gzipped].
 const baseline = {
+  'isolate.js': [285, 213],
+  'isolate.cjs': [928, 476],
   'index.js': [835, 451],
   'react.js': [1611, 788],
   'index.cjs': [1503, 731],

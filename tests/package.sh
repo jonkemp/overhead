@@ -17,6 +17,13 @@ import { createRequire } from 'node:module';
 import { runInNewContext } from 'node:vm';
 
 const require = createRequire(import.meta.url);
+for (const api of [await import('overhead-js/isolate'), require('overhead-js/isolate')]) {
+  const errors = [];
+  const handler = api.isolate(async () => { throw new Error('test'); }, (error, id) => errors.push([error.message, id]));
+  handler(3);
+  await Promise.resolve();
+  assert.deepEqual(errors, [['test', 3]]);
+}
 const browser = {};
 runInNewContext(readFileSync('node_modules/overhead-js/dist/index.global.js', 'utf8'), browser);
 for (const api of [await import('overhead-js'), require('overhead-js'), browser.Overhead]) {
@@ -46,6 +53,11 @@ cat > consumer.mts <<'TS'
 import { createPubSub, type SubscriptionOptions } from 'overhead-js';
 import { createOverhead, usePublish } from 'overhead-js/react';
 
+import { isolate } from 'overhead-js/isolate';
+const guarded = isolate<number>(value => value.toFixed(), (_err, value) => value.toFixed());
+guarded(1);
+// @ts-expect-error Typed payloads must match
+guarded('wrong');
 type Events = { count: number; logout: void };
 const App = createOverhead<Events>();
 App.useSubscription('count', value => value.toFixed());

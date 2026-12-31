@@ -383,6 +383,36 @@ Changing the handler alone keeps the subscription in place. Changing the
 topic or bus replaces it. Unmounting removes it. For manual cancellation or
 an abort signal, use the bus returned by `usePubSub` inside an effect.
 
+## Isolating optional listeners
+
+Use `isolate` when a failure in one listener should allow later subscribers to run.
+For example, a failed search index update can leave the saved document intact.
+
+```ts
+import { createPubSub } from 'overhead-js';
+import { isolate } from 'overhead-js/isolate';
+
+const bus = createPubSub<{ saved: string }>();
+declare function updateIndex(id: string): Promise<void>;
+
+const off = bus.subscribe(
+  'saved',
+  isolate(updateIndex, (error, id) => {
+    console.error('Index update failed for', id, error);
+  }),
+);
+```
+
+The reporter receives the error and original payload immediately for a throw
+and asynchronously for a returned promise rejection. Return the promise so
+the wrapper can observe it. Publishing stays synchronous. If the reporter
+itself throws or rejects, Overhead logs that failure once to `console.error`.
+
+The same wrapper works with `once` and React's `useSubscription`. Reuse the
+wrapped function when deduplicating subscriptions. Calling `off()` stops future
+calls while pending work can still report errors. Unwrapped listeners retain
+their usual behavior. The helper is available through ESM and CommonJS only.
+
 ## Browser script
 
 The standalone build exposes the core as `window.Overhead`. Load it before

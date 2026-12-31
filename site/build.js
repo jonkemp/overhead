@@ -19,6 +19,7 @@ const pages = [
   'Quick start',
   'Core API',
   'React API',
+  'Isolating optional listeners',
   'Browser script',
   'Compatibility',
   'Upgrading from 1.0.x to 1.1.0',

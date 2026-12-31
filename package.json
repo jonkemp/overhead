@@ -16,6 +16,11 @@
 			"types": "./dist/react.d.ts",
 			"import": "./dist/react.js",
 			"require": "./dist/react.cjs"
+		},
+		"./isolate": {
+			"types": "./dist/isolate.d.ts",
+			"import": "./dist/isolate.js",
+			"require": "./dist/isolate.cjs"
 		}
 	},
 	"unpkg": "./dist/index.global.js",
