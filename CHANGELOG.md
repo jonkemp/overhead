@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0
+
+### Minor Changes
+
+- f6e0cd2: Add `createOverhead<Events>()` to `overhead-js/react` to create an isolated provider and hooks that infer payloads from topic names.
+
 ## 1.1.0
 
 ### Minor Changes
