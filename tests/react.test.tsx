@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { createPubSub } from '../src';
 import {
+  createOverhead,
   OverheadProvider,
   usePubSub,
   usePublish,
@@ -160,5 +161,40 @@ describe('React adapter', () => {
     expect(next).toHaveBeenCalledWith(2);
     unmount();
     expect(bus.size()).toBe(0);
+  });
+});
+
+describe('createOverhead', () => {
+  it('keeps nested factories isolated and cleans up an injected bus', () => {
+    const Editor = createOverhead<TestEvents>();
+    const Preview = createOverhead<TestEvents>();
+    const bus = createPubSub<TestEvents>();
+    const saved = vi.fn();
+    const previewed = vi.fn();
+    const { result, unmount } = renderHook(
+      () => {
+        Editor.useSubscription('score', saved);
+        Preview.useSubscription('score', previewed);
+        return Editor.usePublish('score');
+      },
+      {
+        wrapper: ({ children }) => (
+          <Editor.Provider bus={bus}>
+            <Preview.Provider>{children}</Preview.Provider>
+          </Editor.Provider>
+        ),
+      },
+    );
+    result.current(42);
+    expect(saved).toHaveBeenCalledWith(42);
+    expect(previewed).not.toHaveBeenCalled();
+    unmount();
+    expect(bus.size()).toBe(0);
+  });
+
+  it('creates a separate bus for each mounted provider', () => {
+    const App = createOverhead<TestEvents>();
+    const mount = () => renderHook(App.usePubSub, { wrapper: App.Provider });
+    expect(mount().result.current).not.toBe(mount().result.current);
   });
 });

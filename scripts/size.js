@@ -3,12 +3,12 @@ import process from 'node:process';
 import { gzipSync } from 'node:zlib';
 import { build } from 'esbuild';
 
-// v1.1.0 baseline in bytes: [minified, gzipped].
+// Bundle baseline in bytes: [minified, gzipped].
 const baseline = {
   'index.js': [835, 451],
-  'react.js': [1449, 739],
+  'react.js': [1611, 788],
   'index.cjs': [1503, 731],
-  'react.cjs': [2403, 1041],
+  'react.cjs': [2542, 1080],
   'index.global.js': [1294, 684],
 };
 
