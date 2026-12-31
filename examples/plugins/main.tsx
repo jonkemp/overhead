@@ -29,7 +29,9 @@ function Workspace() {
   const [enabled, setEnabled] = useState(true);
   return (
     <Editor.Provider>
-      <Draft />
+      <div className="draft-pane">
+        <Draft />
+      </div>
       <div className="row">
         <label>
           <input

@@ -27,5 +27,6 @@ jobs:
       - run: npm run build:examples
       - run: node tests/plugins.mjs
       - run: npm run build:site
+      - run: node tests/site.mjs
       - name: Check bundle sizes
         run: node scripts/size.js

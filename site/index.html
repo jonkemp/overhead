@@ -132,6 +132,22 @@ bus.<u>publish</u>(<b>'message'</b>, <b>'Hello!'</b>);</code></pre>
         </div>
         <ol aria-live="polite" id="events"></ol>
       </section>
+      <details id="plugins">
+        <summary>React plugin playground</summary>
+        <p>
+          Save a draft, switch off word count and save a different version.
+          History still receives <code>draft:saved</code>. Restore a revision to
+          send <code>draft:restore</code> back to the editor.
+        </p>
+        <div id="root"></div>
+        <div class="plugin-footer">
+          <span>Drafts stay in this tab until you reload.</span>
+          <a
+            href="https://github.com/jonkemp/overhead/tree/main/examples/plugins"
+            >View source ↗</a
+          >
+        </div>
+      </details>
       <div class="reference">
         <nav aria-label="Documentation">
           <strong>Documentation</strong><!-- links -->

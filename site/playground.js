@@ -89,3 +89,23 @@ find('form').onsubmit = (event) => {
 };
 find('#reset').onclick = reset;
 reset();
+
+const plugins = find('#plugins');
+const root = find('#root');
+function loadPlugins() {
+  if (!plugins.open || find('script[src="plugins.js"]')) return;
+  root.textContent = 'Loading editor…';
+  const script = document.createElement('script');
+  script.src = 'plugins.js';
+  script.onerror = () => {
+    script.remove();
+    root.textContent = 'Could not load the editor. Close and reopen to retry.';
+  };
+  document.head.append(script);
+}
+plugins.addEventListener('toggle', loadPlugins);
+function openPlugins() {
+  if (window.location.hash === '#plugins') plugins.open = true;
+}
+window.addEventListener('hashchange', openPlugins);
+openPlugins();

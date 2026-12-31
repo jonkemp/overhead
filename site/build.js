@@ -1,3 +1,4 @@
+import { build } from 'esbuild';
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { marked } from 'marked';
 import pkg from '../package.json' with { type: 'json' };
@@ -35,6 +36,13 @@ for (const title of pages) {
 }
 const template = await readFile('site/index.html', 'utf8');
 await mkdir('site/dist', { recursive: true });
+await build({
+  entryPoints: ['examples/plugins/main.tsx'],
+  bundle: true,
+  minify: true,
+  jsx: 'automatic',
+  outfile: 'site/dist/plugins.js',
+});
 await copyFile('dist/index.global.js', 'site/dist/overhead.js');
 for (const file of ['style.css', 'playground.js']) {
   await copyFile('site/' + file, 'site/dist/' + file);
