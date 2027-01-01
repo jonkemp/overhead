@@ -15,9 +15,12 @@ for (const token of marked.lexer(readme)) {
   }
 }
 const pages = [
+  'When to use Overhead',
   'Install',
   'Quick start',
+  'Cross-component commands',
   'Core API',
+  'Delivery and errors',
   'React API',
   'Isolating optional listeners',
   'Browser script',
