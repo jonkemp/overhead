@@ -22,6 +22,7 @@ const pages = [
   'Core API',
   'Delivery and errors',
   'React API',
+  'Isolating optional listeners',
   'Browser script',
   'Compatibility',
   'Upgrading from 1.0.x to 1.1.0',

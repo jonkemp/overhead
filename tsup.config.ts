@@ -4,6 +4,7 @@ export default defineConfig([
   {
     entry: {
       index: 'src/index.ts',
+      isolate: 'src/isolate.ts',
       react: 'src/react.tsx',
     },
     format: ['esm', 'cjs'],
