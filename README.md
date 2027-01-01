@@ -25,6 +25,14 @@ Use Overhead for a command or event that a mounted listener can handle now. A hi
 
 A shared ref is often enough for two siblings. Reach for events when adding a control would otherwise require forwarding a callback through components that never use it. Overhead does not replay events. Keep any value a late subscriber needs in state.
 
+### When a callback is enough
+
+Suppose opening a portfolio modal should collapse a mobile menu. In a [vanilla TypeScript Agency site](https://github.com/jonkemp/startbootstrap-agency/tree/e03dae2bf90b3d041b50a5b31946cf6f051a47fe/src), the page initializes both controllers. It can pass the navbar’s collapse function to the modal as an optional callback. Neither controller needs to import the other.
+
+We tested three prototypes with the same modal focus fix. All three collapsed the menu when a URL fragment opened a modal. Compared with the focus fix alone, the callback added 21 gzipped bytes to the production JavaScript, a scoped `CustomEvent` added 55, and Overhead v1.3.0 added 322. These figures apply to this build. The callback was the simplest choice for one known recipient.
+
+Consider an event bus when independent modules need to subscribe without changing the startup code for each new listener. A native `EventTarget` supports multiple listeners. Overhead adds a typed topic and payload contract. In this comparison, TypeScript caught a misspelled Overhead topic but accepted the same typo in a plain `CustomEvent` name.
+
 ## Install
 
 ```bash
