@@ -50,3 +50,18 @@ test('React readers can find the typed command example and delivery rules', asyn
     ),
   );
 });
+
+test('delivery guidance links to the Recalculator isolation example', async (t) => {
+  const { window } = await JSDOM.fromFile('site/dist/index.html');
+  t.after(() => window.close());
+  const doc = window.document;
+  const section = doc.querySelector('#isolating-optional-listeners');
+  assert.ok(
+    doc.querySelector(
+      '#delivery-and-errors a[href="#isolating-optional-listeners"]',
+    ),
+  );
+  assert.match(section.querySelector('pre').textContent, /isolate\(listener,/);
+  assert.ok(section.querySelector('a[href$="/src/calculator/events.ts"]'));
+  assert.ok(section.querySelector('a[href$="/tests/events.test.ts"]'));
+});

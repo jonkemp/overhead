@@ -134,9 +134,9 @@ The input owns its ref. Another component under the same provider can publish `i
 
 ### How Recalculator uses it
 
-[Recalculator’s history list](https://github.com/jonkemp/recalculator/blob/7f65327634284d2df531dbf471e92f9f5b6fbac2/src/components/EntryList.tsx) edits the expression through a callback, then requests focus. A successful submission also requests focus. The [form](https://github.com/jonkemp/recalculator/blob/7f65327634284d2df531dbf471e92f9f5b6fbac2/src/components/EntryForm.tsx) handles both requests. A reducer owns the expression and history.
+[Recalculator’s history list](https://github.com/jonkemp/recalculator/blob/28272dffb02f9f09bf5818afe9ca809fcf87a277/src/components/EntryList.tsx) edits the expression through a callback, then requests focus. A successful submission also requests focus. The [form](https://github.com/jonkemp/recalculator/blob/28272dffb02f9f09bf5818afe9ca809fcf87a277/src/components/EntryForm.tsx) handles both requests. A reducer owns the expression and history.
 
-The [event module](https://github.com/jonkemp/recalculator/blob/7f65327634284d2df531dbf471e92f9f5b6fbac2/src/calculator/events.ts) gives the React provider and non-component code access to the same bus through `<Calculator.Provider bus={bus}>`. Context distributes the bus instance. Publishing on a stable bus leaves the Context value unchanged. A listener that sets React state can still cause a render.
+The [event module](https://github.com/jonkemp/recalculator/blob/28272dffb02f9f09bf5818afe9ca809fcf87a277/src/calculator/events.ts) gives the React provider and non-component code access to the same bus through `<Calculator.Provider bus={bus}>`. Context distributes the bus instance. Publishing on a stable bus leaves the Context value unchanged. A listener that sets React state can still cause a render.
 
 ## Runnable examples
 
@@ -280,25 +280,7 @@ For example, Recalculator publishes `calculation:saved` after dispatching an acc
 
 ### Handling a subscriber failure
 
-A rejected promise is different from a synchronous throw. Delivery continues, but Overhead does not catch the rejection. Catch errors inside each independent listener. A `try/catch` around `publish` alone cannot handle a later rejection.
-
-```ts
-import { createPubSub } from 'overhead-js';
-
-const bus = createPubSub<{ saved: string }>();
-
-export function watchSaves(handle: (id: string) => void | Promise<void>) {
-  return bus.subscribe('saved', async (id) => {
-    try {
-      await handle(id);
-    } catch (error) {
-      console.error('Save listener failed', error);
-    }
-  });
-}
-```
-
-Keep the returned cleanup function and call it when the listener is no longer needed. The same pattern works inside a React subscription. See [Recalculator’s saved-entry wrapper](https://github.com/jonkemp/recalculator/blob/7f65327634284d2df531dbf471e92f9f5b6fbac2/src/calculator/events.ts).
+A returned promise can reject after `publish` returns, so a `try/catch` around `publish` cannot catch that rejection. For independent work, [wrap the individual listener with `isolate`](#isolating-optional-listeners).
 
 ## React API
 
@@ -445,23 +427,33 @@ an abort signal, use the bus returned by `usePubSub` inside an effect.
 
 ## Isolating optional listeners
 
-Use `isolate` when a failure in one listener should allow later subscribers to run.
-For example, a failed search index update can leave the saved document intact.
+### Saved calculations in Recalculator
+
+[Recalculator’s event module](https://github.com/jonkemp/recalculator/blob/28272dffb02f9f09bf5818afe9ca809fcf87a277/src/calculator/events.ts) uses one bus per calculator. The form listens directly for `input:focus`. For `calculation:saved`, the `onSaved` function wraps each listener separately so one failure cannot prevent the next listener or the subsequent focus request from running.
+
+This example shows the subscription side for one calculator.
 
 ```ts
 import { createPubSub } from 'overhead-js';
 import { isolate } from 'overhead-js/isolate';
 
-const bus = createPubSub<{ saved: string }>();
-declare function updateIndex(id: string): Promise<void>;
+type Item = { id: number; expression: string; result: number };
+const bus = createPubSub<{
+  'input:focus': void;
+  'calculation:saved': Readonly<Item>;
+}>();
 
-const off = bus.subscribe(
-  'saved',
-  isolate(updateIndex, (error, id) => {
-    console.error('Index update failed for', id, error);
-  }),
-);
+function onSaved(listener: (entry: Readonly<Item>) => void) {
+  return bus.subscribe(
+    'calculation:saved',
+    isolate(listener, (error) => {
+      console.error('Calculation listener failed', error);
+    }),
+  );
+}
 ```
+
+[The calculator hook](https://github.com/jonkemp/recalculator/blob/28272dffb02f9f09bf5818afe9ca809fcf87a277/src/calculator/useCalculator.ts) dispatches a valid save, publishes a frozen snapshot, then requests focus. At this revision, [the event tests](https://github.com/jonkemp/recalculator/blob/28272dffb02f9f09bf5818afe9ca809fcf87a277/tests/events.test.ts) are the only callers of `onSaved`. They verify that a pending rejection is reported once after unsubscribe and that later saves still request focus.
 
 The reporter receives the error and original payload immediately for a throw
 and asynchronously for a returned promise rejection. Return the promise so
@@ -469,8 +461,8 @@ the wrapper can observe it. Publishing stays synchronous. If the reporter
 itself throws or rejects, Overhead logs that failure once to `console.error`.
 
 The same wrapper works with `once` and React's `useSubscription`. Reuse the
-wrapped function when deduplicating subscriptions. Calling `off()` stops future
-calls while pending work can still report errors. Unwrapped listeners retain
+wrapped function when deduplicating subscriptions. Call the function returned by
+`onSaved` to unsubscribe. Pending work can still report errors. Unwrapped listeners retain
 their usual behavior. The helper is available through ESM and CommonJS only.
 
 ## Browser script
