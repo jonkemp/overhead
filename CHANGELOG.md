@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0
+
+### Minor Changes
+
+- 81fe409: Add `isolate(handler, onError)` from `overhead-js/isolate` to report synchronous exceptions and returned promise rejections from selected listeners while allowing delivery to continue.
+
 ## 1.2.0
 
 ### Minor Changes
