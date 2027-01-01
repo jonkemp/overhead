@@ -4,7 +4,7 @@
 
 The v1.3.0 implementation adds [`isolate(handler, onError)`](../src/isolate.ts) through the optional `overhead-js/isolate` entry point. Each subscriber can choose how to handle failures. Direct subscriptions retain the v1.2.0 behavior.
 
-[Recalculator](https://github.com/jonkemp/recalculator/blob/7f65327634284d2df531dbf471e92f9f5b6fbac2/src/calculator/events.ts) protects saved-calculation listeners individually. Its focus command shares the bus. Moving isolation to the whole bus would also change how focus failures propagate. The helper supports this distinction without requiring a second bus.
+[Recalculator](https://github.com/jonkemp/recalculator/blob/28272dffb02f9f09bf5818afe9ca809fcf87a277/src/calculator/events.ts) protects saved-calculation listeners individually. Its focus command shares the bus. Moving isolation to the whole bus would also change how focus failures propagate. The helper supports this distinction without requiring a second bus.
 
 ## Delivery and error handling
 
@@ -74,3 +74,7 @@ The bus prototype passed 35 Overhead tests and the helper prototype passed 33. B
 The implemented helper passed all 34 Overhead tests with 100% measured coverage, including an additional [synchronous reporter failure test](../tests/isolate.test.tsx). The [package checks](../tests/package.sh) verified rejected promises in packed ESM and CommonJS consumers and checked payload types in TypeScript.
 
 The [size checks](../scripts/size.js) retain the five existing budgets. The helper has separate baselines of 285 bytes minified and 213 bytes gzipped for ESM, and 928 bytes minified and 476 bytes gzipped for CommonJS. Each allows 5% growth.
+
+## Adoption
+
+[Recalculator PR #13](https://github.com/jonkemp/recalculator/pull/13) replaced the local async wrapper with the published v1.3.0 helper. The [integration tests](https://github.com/jonkemp/recalculator/blob/28272dffb02f9f09bf5818afe9ca809fcf87a277/tests/events.test.ts) cover saved-entry listeners, including a rejection after unsubscribe. All 51 tests passed on the merged commit. The application uses focus requests directly. Only tests registered saved-entry listeners at this revision.
